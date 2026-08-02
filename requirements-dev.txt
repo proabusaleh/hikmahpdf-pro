@@ -1,0 +1,12 @@
+# Runtime dependencies
+customtkinter>=5.2.0
+PyMuPDF>=1.23.0
+Pillow>=10.0.0
+reportlab>=4.0.0
+python-docx>=0.8.11
+openpyxl>=3.1.0
+img2pdf>=0.5.0
+
+# Build / test dependencies
+pytest>=8.0.0
+pyinstaller>=6.0.0
