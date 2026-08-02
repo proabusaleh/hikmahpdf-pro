@@ -1,4 +1,4 @@
-"""Shared fixtures for the PDF Studio Pro test suite."""
+"""Shared fixtures for the hikmahPDF Pro test suite."""
 
 import sys
 import os

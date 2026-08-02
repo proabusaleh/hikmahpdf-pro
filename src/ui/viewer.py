@@ -173,7 +173,7 @@ class PDFViewer(ctk.CTkFrame):
         self.canvas.create_text(
             400,
             300,
-            text="⚡ PDF Studio Pro",
+            text="⚡ hikmahPDF Pro",
             fill="#6c5ce7",
             font=("Segoe UI", 32, "bold"),
         )

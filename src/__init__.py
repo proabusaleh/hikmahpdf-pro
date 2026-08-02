@@ -1,1 +1,1 @@
-"""PDF Studio Pro - Application Package."""
+"""hikmahPDF Pro - Application Package."""

@@ -25,7 +25,7 @@ class Toolbar(ctk.CTkFrame):
 
         logo_label = ctk.CTkLabel(
             brand_frame,
-            text="⚡ PDF Studio Pro",
+            text="⚡ hikmahPDF Pro",
             font=ctk.CTkFont(family="Segoe UI", size=18, weight="bold"),
             text_color=self.app.colors["accent_light"],
         )
@@ -121,6 +121,19 @@ class Toolbar(ctk.CTkFrame):
             corner_radius=8,
         )
         theme_btn.pack(side="left", padx=2)
+
+        about_btn = ctk.CTkButton(
+            nav_frame,
+            text="ℹ️",
+            command=self._about,
+            font=ctk.CTkFont(size=13, weight="bold"),
+            fg_color=self.app.colors["bg_light"],
+            hover_color=self.app.colors["bg_card"],
+            width=40,
+            height=35,
+            corner_radius=8,
+        )
+        about_btn.pack(side="left", padx=2)
 
         # Separator
         sep3 = ctk.CTkFrame(
@@ -221,6 +234,12 @@ class Toolbar(ctk.CTkFrame):
     def _toggle_theme(self):
         """Toggle between dark and light mode."""
         self.app.toggle_theme()
+
+    def _about(self):
+        """Show the About dialog with branding and developer info."""
+        from src.ui.dialogs import AboutDialog
+
+        AboutDialog(self, self.app)
 
     def _show_recent(self):
         """Show a popup with recent files."""

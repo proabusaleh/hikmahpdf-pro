@@ -4079,3 +4079,73 @@ class BatchDialog(BaseDialog):
             "Batch Complete",
             f"Success: {ok}\nFailed: {fail}\nOutput folder:\n{out_dir}",
         )
+
+
+class AboutDialog(BaseDialog):
+    """About dialog with branding and developer credits."""
+
+    APP_NAME = "hikmahPDF Pro"
+    VERSION = "1.0.0"
+    DEVELOPER = "Abu Saleh"
+    DEVELOPER_ROLE = "Web & WordPress Developer"
+
+    def __init__(self, parent, app):
+        super().__init__(parent, app, f"About {self.APP_NAME}", "420x360")
+        self._build()
+
+    def _build(self):
+        self._make_header(self.APP_NAME, "⚡")
+
+        ctk.CTkLabel(
+            self,
+            text=f"Version {self.VERSION}",
+            font=ctk.CTkFont(size=13),
+            text_color=self.app.colors["text_secondary"],
+        ).pack(pady=(0, 15))
+
+        info_frame = ctk.CTkFrame(
+            self, fg_color=self.app.colors["bg_medium"], corner_radius=10
+        )
+        info_frame.pack(fill="x", padx=25, pady=5)
+
+        rows = [
+            ("Developer", self.DEVELOPER),
+            ("Profession", self.DEVELOPER_ROLE),
+        ]
+        for label, value in rows:
+            row = ctk.CTkFrame(info_frame, fg_color="transparent")
+            row.pack(fill="x", padx=15, pady=6)
+            ctk.CTkLabel(
+                row,
+                text=label,
+                font=ctk.CTkFont(size=13, weight="bold"),
+                text_color=self.app.colors["text_muted"],
+                anchor="w",
+                width=110,
+            ).pack(side="left")
+            ctk.CTkLabel(
+                row,
+                text=value,
+                font=ctk.CTkFont(size=13),
+                text_color=self.app.colors["text_primary"],
+                anchor="w",
+            ).pack(side="left", padx=(5, 0))
+
+        ctk.CTkLabel(
+            self,
+            text="Built with Python · PyMuPDF · CustomTkinter",
+            font=ctk.CTkFont(size=11),
+            text_color=self.app.colors["text_muted"],
+        ).pack(pady=(20, 8))
+
+        ctk.CTkButton(
+            self,
+            text="OK",
+            command=self.destroy,
+            font=ctk.CTkFont(size=13, weight="bold"),
+            fg_color=self.app.colors["accent"],
+            hover_color=self.app.colors["accent_hover"],
+            corner_radius=8,
+            height=36,
+            width=140,
+        ).pack(pady=(5, 15))

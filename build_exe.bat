@@ -1,7 +1,7 @@
 @echo off
 REM ============================================================
-REM  PDF Studio Pro - Windows build script (PyInstaller)
-REM  Produces: dist\PDF Studio Pro.exe (standalone, no Python)
+REM  hikmahPDF Pro - Windows build script (PyInstaller)
+REM  Produces: dist\hikmahPDF Pro.exe (standalone, no Python)
 REM ============================================================
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
@@ -22,7 +22,7 @@ if errorlevel 1 exit /b 1
 
 echo [2/2] Building executable...
 python -m PyInstaller --noconfirm --clean --onefile --windowed ^
-    --name "PDF Studio Pro" ^
+    --name "hikmahPDF Pro" ^
     %ICON_ARGS% ^
     --collect-all customtkinter ^
     main.py
@@ -30,6 +30,6 @@ if errorlevel 1 exit /b 1
 
 echo.
 echo ============================================================
-echo  Build complete: dist\PDF Studio Pro.exe
+echo  Build complete: dist\hikmahPDF Pro.exe
 echo ============================================================
 endlocal

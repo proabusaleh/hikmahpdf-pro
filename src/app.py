@@ -58,7 +58,7 @@ class PDFEditorApp(ctk.CTk):
         ctk.set_default_color_theme("blue")
 
         # --- Window Configuration ---
-        self.title("⚡ PDF Studio Pro")
+        self.title("⚡ hikmahPDF Pro")
         self.geometry("1400x850")
         self.minsize(1000, 650)
 

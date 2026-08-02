@@ -14,7 +14,7 @@ def log_path() -> str:
     """Return the path of the application log file."""
     global _LOG_PATH
     if _LOG_PATH is None:
-        _LOG_PATH = os.path.join(config_dir(), "pdf_studio_pro.log")
+        _LOG_PATH = os.path.join(config_dir(), "hikmahpdf_pro.log")
     return _LOG_PATH
 
 
@@ -39,7 +39,7 @@ def setup_logging() -> logging.Logger:
         )
     )
 
-    _LOGGER = logging.getLogger("pdf_studio_pro")
+    _LOGGER = logging.getLogger("hikmahpdf_pro")
     _LOGGER.setLevel(logging.INFO)
     _LOGGER.addHandler(handler)
     return _LOGGER

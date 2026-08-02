@@ -47,7 +47,7 @@ def truncate_string(text: str, max_length: int = 50) -> str:
 def config_dir() -> str:
     """Return an app-specific config directory, creating it if needed."""
     base = os.path.join(
-        os.path.expanduser("~"), ".pdf_studio_pro"
+        os.path.expanduser("~"), ".hikmahpdf_pro"
     )
     os.makedirs(base, exist_ok=True)
     return base
