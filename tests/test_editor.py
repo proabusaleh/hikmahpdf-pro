@@ -39,6 +39,53 @@ class TestTextOperations:
         assert "Inserted Marker" in sample_doc[0].get_text()
 
 
+class TestEncryption:
+    @pytest.mark.parametrize("aes_256", [True, False])
+    def test_encrypt_pdf(self, sample_doc, tmp_path, aes_256):
+        out = str(tmp_path / ("encrypted256.pdf" if aes_256 else "encrypted128.pdf"))
+
+        PDFEditor.encrypt_pdf(
+            sample_doc,
+            out,
+            "user-password",
+            "owner-password",
+            aes_256=aes_256,
+            allow_print=True,
+            allow_copy=False,
+            allow_edit=True,
+            allow_annotate=False,
+        )
+
+        with fitz.open(out) as encrypted:
+            assert encrypted.needs_pass
+            assert encrypted.authenticate("user-password") > 0
+            assert encrypted.permissions & fitz.PDF_PERM_PRINT
+            assert not encrypted.permissions & fitz.PDF_PERM_COPY
+            assert encrypted.permissions & fitz.PDF_PERM_MODIFY
+            assert not encrypted.permissions & fitz.PDF_PERM_ANNOTATE
+
+    def test_encrypt_pdf_with_no_permissions(self, sample_doc, tmp_path):
+        out = str(tmp_path / "restricted.pdf")
+
+        PDFEditor.encrypt_pdf(
+            sample_doc,
+            out,
+            "secret",
+            "owner",
+            allow_print=False,
+            allow_copy=False,
+            allow_edit=False,
+            allow_annotate=False,
+        )
+
+        with fitz.open(out) as encrypted:
+            assert encrypted.authenticate("secret") > 0
+            assert not encrypted.permissions & fitz.PDF_PERM_PRINT
+            assert not encrypted.permissions & fitz.PDF_PERM_COPY
+            assert not encrypted.permissions & fitz.PDF_PERM_MODIFY
+            assert not encrypted.permissions & fitz.PDF_PERM_ANNOTATE
+
+
 class TestAnnotations:
     def test_add_and_clear_annotations(self, sample_doc):
         kinds = ["highlight", "underline", "strikeout", "squiggly",

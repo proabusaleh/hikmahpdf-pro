@@ -4033,6 +4033,13 @@ class BatchDialog(BaseDialog):
             messagebox.showwarning("Warning", "Choose a valid folder.")
             return
         op = self.op_var.get()
+        if op == "encrypt":
+            password = self.param_entry.get().strip()
+            if not password:
+                messagebox.showwarning("Warning", "Please enter a password for batch encryption.")
+                return
+        else:
+            password = self.param_entry.get()
         out_dir = os.path.join(folder, "_processed")
         os.makedirs(out_dir, exist_ok=True)
 
@@ -4065,8 +4072,7 @@ class BatchDialog(BaseDialog):
                 elif op == "encrypt":
                     out = os.path.join(out_dir, f"encrypted_{fname}")
                     PDFEditor.encrypt_pdf(
-                        doc, out, self.param_entry.get() or "password",
-                        self.param_entry.get() or "password",
+                        doc, out, password, password,
                     )
                 doc.close()
                 self._log(f"✓ {fname} → {os.path.basename(out)}")

@@ -381,11 +381,11 @@ class PDFEditor:
         if allow_copy:
             perm |= fitz.PDF_PERM_COPY
         if allow_edit:
-            perm |= fitz.PDF_PERM_EDIT_ALL
+            perm |= fitz.PDF_PERM_MODIFY
         if allow_annotate:
             perm |= fitz.PDF_PERM_ANNOTATE
         if perm == 0:
-            perm = -1  # no permissions granted
+            perm = 0
 
         encryption = (
             fitz.PDF_ENCRYPT_AES_256 if aes_256 else fitz.PDF_ENCRYPT_AES_128
