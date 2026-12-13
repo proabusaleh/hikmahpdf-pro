@@ -39,13 +39,17 @@ class PDFManager:
 
     def open_pdf(self, filepath: str):
         """Open a PDF file."""
-        if self._document:
-            self._document.close()
-
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"File not found: {filepath}")
 
-        self._document = fitz.open(filepath)
+        replacement = fitz.open(filepath)
+        if replacement.needs_pass:
+            replacement.close()
+            raise ValueError("This PDF is password protected. Open it with the Decrypt tool or enter a password.")
+
+        if self._document:
+            self._document.close()
+        self._document = replacement
         self._current_path = filepath
 
     def save_pdf(self, filepath: str):

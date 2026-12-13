@@ -44,3 +44,19 @@ class TestPDFManager:
         mgr.open_pdf(sample_pdf)
         assert isinstance(mgr.get_metadata(), dict)
         mgr.close()
+
+    def test_open_corrupt_pdf_preserves_loaded_document(self, sample_pdf, tmp_path):
+        mgr = PDFManager()
+        mgr.open_pdf(sample_pdf)
+        corrupt = tmp_path / "corrupt.pdf"
+        corrupt.write_bytes(b"not a pdf")
+
+        try:
+            mgr.open_pdf(str(corrupt))
+        except Exception:
+            pass
+
+        assert mgr.is_loaded
+        assert mgr.page_count == 3
+        assert mgr.current_path == sample_pdf
+        mgr.close()

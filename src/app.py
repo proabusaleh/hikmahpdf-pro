@@ -80,7 +80,19 @@ class PDFEditorApp(ctk.CTk):
         try:
             if os.path.exists(self.settings_path):
                 with open(self.settings_path, "r", encoding="utf-8") as f:
-                    return json.load(f)
+                    data = json.load(f)
+                    if not isinstance(data, dict):
+                        return {}
+                    theme = data.get("theme")
+                    accent = data.get("accent")
+                    if theme not in ("dark", "light"):
+                        theme = "dark"
+                    if not isinstance(accent, str) or not (
+                        len(accent) == 7 and accent.startswith("#")
+                        and all(c in "0123456789abcdefABCDEF" for c in accent[1:])
+                    ):
+                        accent = "#6c5ce7"
+                    return {"theme": theme, "accent": accent}
         except Exception:
             pass
         return {}

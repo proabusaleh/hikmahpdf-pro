@@ -38,6 +38,16 @@ class TestTextOperations:
         )
         assert "Inserted Marker" in sample_doc[0].get_text()
 
+    def test_highlight_matches_respects_case(self, sample_doc):
+        count = PDFEditor.highlight_matches(
+            sample_doc, "Hello", match_case=True
+        )
+        assert count >= 1
+        count = PDFEditor.highlight_matches(
+            sample_doc, "HELLO", match_case=True
+        )
+        assert count == 0
+
 
 class TestEncryption:
     @pytest.mark.parametrize("aes_256", [True, False])
@@ -270,6 +280,10 @@ class TestRangeParsing:
         assert PDFEditor.parse_page_range("7", 10) == [6]
         assert PDFEditor.parse_page_range("odd", 6) == [0, 2, 4]
         assert PDFEditor.parse_page_range("even", 6) == [1, 3, 5]
+
+    def test_parse_page_range_rejects_reversed_range(self):
+        with pytest.raises(ValueError, match="Invalid page range"):
+            PDFEditor.parse_page_range("3-1", 10)
 
     def test_page_in_scope(self):
         assert PDFEditor._page_in_scope(0, 3) is True

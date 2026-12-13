@@ -279,20 +279,20 @@ class PDFConverter:
         doc = fitz.open()
         page = doc.new_page(width=595, height=842)
         margin = 72
-        tw = fitz.TextWriter(page.rect)
         font = fitz.Font("helv")
         y = margin
+        tw = fitz.TextWriter(page.rect)
         if title:
             tw.append(fitz.Point(margin, y), title, font=font, fontsize=20)
             y += 30
         for line in text.split("\n"):
             if y > 842 - margin:
+                tw.write_text(page, color=(0, 0, 0), overlay=True)
                 page = doc.new_page(width=595, height=842)
                 tw = fitz.TextWriter(page.rect)
                 y = margin
             tw.append(fitz.Point(margin, y), line, font=font, fontsize=12)
             y += 16
-        page = doc[-1]
         tw.write_text(page, color=(0, 0, 0), overlay=True)
         doc.save(output_path, garbage=4, deflate=True)
         doc.close()
@@ -303,8 +303,8 @@ class PDFConverter:
         doc = fitz.open()
         page = doc.new_page(width=595, height=842)
         margin = 72
-        tw = fitz.TextWriter(page.rect)
         y = margin
+        tw = fitz.TextWriter(page.rect)
         for line in md_text.split("\n"):
             stripped = line.strip()
             if stripped.startswith("#"):
@@ -312,6 +312,7 @@ class PDFConverter:
                 text = stripped.lstrip("# ").strip()
                 size = max(14, 26 - level * 3)
                 if y > 842 - margin - 30:
+                    tw.write_text(page, color=(0, 0, 0), overlay=True)
                     page = doc.new_page(width=595, height=842)
                     tw = fitz.TextWriter(page.rect)
                     y = margin
@@ -324,12 +325,12 @@ class PDFConverter:
                 y += 12
             else:
                 if y > 842 - margin - 16:
+                    tw.write_text(page, color=(0, 0, 0), overlay=True)
                     page = doc.new_page(width=595, height=842)
                     tw = fitz.TextWriter(page.rect)
                     y = margin
                 tw.append(fitz.Point(margin, y), stripped, font=fitz.Font("helv"), fontsize=12)
                 y += 16
-        page = doc[-1]
         tw.write_text(page, color=(0, 0, 0), overlay=True)
         doc.save(output_path, garbage=4, deflate=True)
         doc.close()

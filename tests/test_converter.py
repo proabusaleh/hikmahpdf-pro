@@ -72,8 +72,31 @@ class TestConversions:
         with fitz.open(out) as doc:
             assert "Hello from text_to_pdf" in doc[0].get_text()
 
+    def test_text_to_pdf_preserves_content_on_all_pages(self, tmp_path):
+        out = str(tmp_path / "text-multipage.pdf")
+        text = "\n".join(f"line-{i}" for i in range(100))
+        PDFConverter.text_to_pdf(text, out)
+        with fitz.open(out) as doc:
+            extracted = "\n".join(page.get_text() for page in doc)
+            assert doc.page_count > 1
+            assert "line-0" in extracted
+            assert "line-99" in extracted
+
     def test_markdown_to_pdf(self, tmp_path):
         out = str(tmp_path / "md.pdf")
         PDFConverter.markdown_to_pdf("# Heading\n\nSome body text.", out)
         with fitz.open(out) as doc:
             assert "Heading" in doc[0].get_text()
+
+    def test_markdown_to_pdf_preserves_content_on_all_pages(self, tmp_path):
+        out = str(tmp_path / "md-multipage.pdf")
+        markdown = "\n".join(
+            "# Heading" if i == 0 else f"markdown-line-{i}"
+            for i in range(100)
+        )
+        PDFConverter.markdown_to_pdf(markdown, out)
+        with fitz.open(out) as doc:
+            extracted = "\n".join(page.get_text() for page in doc)
+            assert doc.page_count > 1
+            assert "Heading" in extracted
+            assert "markdown-line-99" in extracted

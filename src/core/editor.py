@@ -76,6 +76,8 @@ class PDFEditor:
         parts = range_str.replace(" ", "").split(",")
 
         for part in parts:
+            if not part:
+                continue
             part = part.lower()
             if part in ("", "all"):
                 pages.update(range(total_pages))
@@ -90,9 +92,13 @@ class PDFEditor:
                 start = max(1, int(part[:-1]))
                 pages.update(range(start - 1, total_pages))
             elif "-" in part:
-                start, end = part.split("-", 1)
-                start = max(1, int(start))
-                end = min(total_pages, int(end))
+                start_text, end_text = part.split("-", 1)
+                start = max(1, int(start_text))
+                end = min(total_pages, int(end_text))
+                if start > end:
+                    raise ValueError(
+                        f"Invalid page range: {part} (start must not exceed end)"
+                    )
                 pages.update(range(start - 1, end))
             else:
                 p = int(part)
@@ -869,6 +875,8 @@ class PDFEditor:
         whole_word: bool = False,
     ):
         """Highlight all matches of a text across the document."""
+        if not text:
+            return 0
         count = 0
         for page in document:
             rects = page.search_for(text, quads=False)
@@ -876,7 +884,10 @@ class PDFEditor:
                 snippet = page.get_textbox(r)
                 if whole_word and snippet.strip() != text:
                     continue
-                if not match_case and text.lower() not in snippet.lower():
+                if match_case:
+                    if text not in snippet:
+                        continue
+                elif text.lower() not in snippet.lower():
                     continue
                 a = page.add_highlight_annot(r)
                 a.set_colors(stroke=color)
@@ -891,6 +902,13 @@ class PDFEditor:
         for page in document:
             for annot in list(page.annots() or []):
                 if annot.type[0] == fitz.PDF_ANNOT_HIGHLIGHT:
+                    if text:
+                        matched = any(
+                            annot.rect.intersects(r)
+                            for r in page.search_for(text)
+                        )
+                        if not matched:
+                            continue
                     page.delete_annot(annot)
                     count += 1
         return count
