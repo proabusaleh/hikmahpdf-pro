@@ -72,9 +72,17 @@ class PDFEditorApp(ctk.CTk):
 
         # --- Status Variable ---
         self.status_var = ctk.StringVar(value="Ready — Open a PDF to get started")
+        self.document_tabs = {}
+        self.active_tab_path = None
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
 
         # --- Build UI ---
         self._build_layout()
+        self._offer_recovery()
+        self.bind_all("<Control-o>", lambda event: self.toolbar._open_file())
+        self.bind_all("<Control-s>", lambda event: self.toolbar._save_file())
+        self.bind_all("<Control-z>", lambda event: self.toolbar._undo())
+        self.bind_all("<Control-y>", lambda event: self.toolbar._redo())
 
     def _load_settings(self) -> dict:
         try:
@@ -179,10 +187,27 @@ class PDFEditorApp(ctk.CTk):
 
         try:
             self.set_status(f"Opening {os.path.basename(filepath)}...")
-            self.pdf_manager.open_pdf(filepath)
+            password = ""
+            import fitz
+            probe = fitz.open(filepath)
+            try:
+                encrypted = probe.needs_pass
+            finally:
+                probe.close()
+            if encrypted:
+                dialog = ctk.CTkInputDialog(
+                    text="Enter the PDF password:",
+                    title="Password Protected PDF",
+                )
+                password = dialog.get_input() or ""
+            self.pdf_manager.open_pdf(filepath, password)
+            self.document_tabs[filepath] = None
+            self.active_tab_path = filepath
             RecentFiles().add(filepath)
             self.viewer.load_document()
             self.sidebar.refresh_pages()
+            self._refresh_document_tabs()
+            self._update_window_title()
             total = self.pdf_manager.page_count
             self.set_status(
                 f"Opened: {os.path.basename(filepath)} — {total} pages"
@@ -217,6 +242,15 @@ class PDFEditorApp(ctk.CTk):
         # Top toolbar
         self.toolbar = Toolbar(self.main_container, self)
         self.toolbar.pack(fill="x", padx=10, pady=(10, 5))
+
+        self.document_tab_frame = ctk.CTkFrame(
+            self.main_container,
+            fg_color=self.colors["bg_medium"],
+            height=34,
+            corner_radius=8,
+        )
+        self.document_tab_frame.pack(fill="x", padx=10, pady=(0, 5))
+        self.document_tab_frame.pack_propagate(False)
 
         # Content area (sidebar + viewer)
         self.content_frame = ctk.CTkFrame(
@@ -274,3 +308,79 @@ class PDFEditorApp(ctk.CTk):
     def update_page_info(self, current: int, total: int):
         """Update page counter in status bar."""
         self.page_info_var.set(f"Page {current} of {total}")
+
+    def mark_dirty(self):
+        self.pdf_manager.mark_dirty()
+        self._update_window_title()
+
+    def _update_window_title(self):
+        title = "⚡ hikmahPDF Pro"
+        if self.pdf_manager.current_path:
+            title = f"{os.path.basename(self.pdf_manager.current_path)}{' *' if self.pdf_manager.dirty else ''} - {title}"
+        self.title(title)
+
+    def _refresh_document_tabs(self):
+        for widget in self.document_tab_frame.winfo_children():
+            widget.destroy()
+        for path in self.document_tabs:
+            name = os.path.basename(path)
+            button = ctk.CTkButton(
+                self.document_tab_frame,
+                text=name,
+                width=max(100, min(220, len(name) * 9)),
+                height=26,
+                corner_radius=6,
+                fg_color=(
+                    self.colors["accent"]
+                    if path == self.active_tab_path
+                    else self.colors["bg_card"]
+                ),
+                hover_color=self.colors["accent_hover"],
+                command=lambda p=path: self.switch_tab(p),
+            )
+            button.pack(side="left", padx=3, pady=4)
+
+    def switch_tab(self, path):
+        if path == self.active_tab_path or path not in self.document_tabs:
+            return
+        if self.pdf_manager.document is not None:
+            self.document_tabs[self.active_tab_path] = self.pdf_manager.document.tobytes(
+                garbage=3, deflate=True
+            )
+        data = self.document_tabs[path]
+        if data is None:
+            self.open_file(path)
+            return
+        self.pdf_manager.open_stream(data, path)
+        self.active_tab_path = path
+        self.viewer.load_document()
+        self.sidebar.refresh_pages()
+        self._refresh_document_tabs()
+        self._update_window_title()
+
+    def _offer_recovery(self):
+        backups = self.pdf_manager.backups.list_backups()
+        if not backups:
+            return
+        from tkinter import messagebox
+        if messagebox.askyesno(
+            "Crash Recovery",
+            "Recovery backups are available. Open the latest backup?",
+        ):
+            self.open_file(backups[0])
+
+    def _on_close(self):
+        if self.pdf_manager.dirty:
+            from tkinter import messagebox
+            choice = messagebox.askyesnocancel(
+                "Unsaved Changes",
+                "Save changes before closing?",
+            )
+            if choice is None:
+                return
+            if choice:
+                from src.ui.toolbar import Toolbar
+                Toolbar._save_file(self.toolbar)
+                if self.pdf_manager.dirty:
+                    return
+        self.destroy()

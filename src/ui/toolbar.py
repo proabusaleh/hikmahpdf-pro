@@ -59,6 +59,29 @@ class Toolbar(ctk.CTkFrame):
             )
             btn.pack(side="left", padx=3)
 
+        undo_btn = ctk.CTkButton(
+            self,
+            text="↶",
+            command=self._undo,
+            width=40,
+            height=38,
+            fg_color="transparent",
+            hover_color=self.app.colors["bg_light"],
+            font=ctk.CTkFont(size=16, weight="bold"),
+        )
+        undo_btn.pack(side="left", padx=2)
+        redo_btn = ctk.CTkButton(
+            self,
+            text="↷",
+            command=self._redo,
+            width=40,
+            height=38,
+            fg_color="transparent",
+            hover_color=self.app.colors["bg_light"],
+            font=ctk.CTkFont(size=16, weight="bold"),
+        )
+        redo_btn.pack(side="left", padx=2)
+
         # Recent files button
         recent_btn = ctk.CTkButton(
             self,
@@ -370,3 +393,15 @@ class Toolbar(ctk.CTkFrame):
         new_val = max(25, current - 25)
         self.zoom_slider.set(new_val)
         self._on_zoom_slider(new_val)
+
+    def _undo(self):
+        if self.app.pdf_manager.undo():
+            self.app.viewer.load_document()
+            self.app.sidebar.refresh_pages()
+            self.app._update_window_title()
+
+    def _redo(self):
+        if self.app.pdf_manager.redo():
+            self.app.viewer.load_document()
+            self.app.sidebar.refresh_pages()
+            self.app._update_window_title()

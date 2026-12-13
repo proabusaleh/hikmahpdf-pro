@@ -867,6 +867,43 @@ class PDFEditor:
         tw.write_text(page, color=color, overlay=True)
 
     @staticmethod
+    def add_wrapped_text(
+        document: fitz.Document,
+        page_index: int,
+        x: float,
+        y: float,
+        text: str,
+        width: float,
+        fontsize: int = 12,
+        fontname: str = "helv",
+        color: Tuple[float, float, float] = (0, 0, 0),
+    ) -> int:
+        """Insert text wrapped to a width and return the number of lines."""
+        page = document[page_index]
+        font = fitz.Font(fontname)
+        words = str(text).split()
+        lines = []
+        current = ""
+        for word in words:
+            candidate = word if not current else f"{current} {word}"
+            if font.text_length(candidate, fontsize=fontsize) <= width:
+                current = candidate
+            else:
+                if current:
+                    lines.append(current)
+                current = word
+        if current:
+            lines.append(current)
+
+        tw = fitz.TextWriter(page.rect)
+        line_y = y
+        for line in lines:
+            tw.append(fitz.Point(x, line_y), line, font=font, fontsize=fontsize)
+            line_y += fontsize * 1.4
+        tw.write_text(page, color=color, overlay=True)
+        return len(lines)
+
+    @staticmethod
     def highlight_matches(
         document: fitz.Document,
         text: str,

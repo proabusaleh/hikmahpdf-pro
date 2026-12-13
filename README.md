@@ -27,6 +27,9 @@ Fast. Private. Runs 100% offline on your machine — built with Python, PyMuPDF 
 - ⚡ **Blazing fast** — powered by PyMuPDF (MuPDF) rendering engine
 - 📦 **Standalone** — ships as a single `.exe`, no Python required
 - 🧩 **53+ tools** in one app — no more juggling a dozen PDF utilities
+- ↶ Undo/redo, recovery backups, and unsaved-change protection
+- 🧠 Optional local OCR, cross-PDF search, and side-by-side comparison
+- 🗂️ Multi-document tabs and page thumbnail navigation
 
 ---
 

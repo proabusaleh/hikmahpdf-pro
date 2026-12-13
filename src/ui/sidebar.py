@@ -32,6 +32,9 @@ from src.ui.dialogs import (
     PrintDialog,
     BatchDialog,
     ExtractTextDialog,
+    CrossPDFSearchDialog,
+    OCRDialog,
+    CompareDialog,
 )
 
 
@@ -233,6 +236,9 @@ class Sidebar(ctk.CTkFrame):
                     ("🗃️ Extract Images", self._extract_images),
                     ("🗃️ Batch Process", self._batch),
                     ("🖨️ Print", self._print),
+                    ("🔎 Search All PDFs", self._search_all),
+                    ("🧠 OCR Current Page", self._ocr),
+                    ("⇄ Compare PDFs", self._compare),
                 ],
             ),
         ]
@@ -368,6 +374,23 @@ class Sidebar(ctk.CTkFrame):
             btn.pack(fill="x", padx=0, pady=0)
             self.page_buttons.append(btn)
 
+            move_row = ctk.CTkFrame(page_frame, fg_color="transparent")
+            move_row.pack(fill="x", padx=3, pady=(0, 3))
+            ctk.CTkButton(
+                move_row,
+                text="↑",
+                width=35,
+                height=24,
+                command=lambda idx=i: self._move_page(idx, idx - 1),
+            ).pack(side="left", padx=2)
+            ctk.CTkButton(
+                move_row,
+                text="↓",
+                width=35,
+                height=24,
+                command=lambda idx=i: self._move_page(idx, idx + 1),
+            ).pack(side="left", padx=2)
+
             try:
                 page = doc[i]
                 mat = fitz.Matrix(0.2, 0.2)
@@ -391,11 +414,22 @@ class Sidebar(ctk.CTkFrame):
         """Navigate to specific page."""
         self.app.viewer.go_to_page(page_index)
 
+    def _move_page(self, source, target):
+        if target < 0 or target >= self.app.pdf_manager.page_count:
+            return
+        self.app.mark_dirty()
+        document = self.app.pdf_manager.document
+        document.move_page(source, target)
+        self.app.viewer.load_document()
+        self.refresh_pages()
+        self.app.viewer.go_to_page(target)
+
     # --- Tool Actions ---
     def _check_loaded(self) -> bool:
         if not self.app.pdf_manager.is_loaded:
             messagebox.showwarning("Warning", "Please open a PDF first.")
             return False
+        self.app.pdf_manager.mark_dirty()
         return True
 
     def _rotate_pages(self):
@@ -561,3 +595,13 @@ class Sidebar(ctk.CTkFrame):
     def _print(self):
         if self._check_loaded():
             PrintDialog(self, self.app)
+
+    def _search_all(self):
+        CrossPDFSearchDialog(self, self.app)
+
+    def _ocr(self):
+        if self._check_loaded():
+            OCRDialog(self, self.app)
+
+    def _compare(self):
+        CompareDialog(self, self.app)

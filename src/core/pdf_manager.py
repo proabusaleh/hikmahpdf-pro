@@ -4,6 +4,9 @@ import fitz  # PyMuPDF
 import os
 from typing import Optional
 
+from src.utils.document_history import DocumentHistory
+from src.utils.backups import BackupManager
+
 
 class PDFManager:
     """Manages the currently loaded PDF document."""
@@ -11,6 +14,9 @@ class PDFManager:
     def __init__(self):
         self._document: Optional[fitz.Document] = None
         self._current_path: Optional[str] = None
+        self.history = DocumentHistory()
+        self.backups = BackupManager()
+        self.dirty = False
 
     @property
     def document(self) -> Optional[fitz.Document]:
@@ -37,32 +43,75 @@ class PDFManager:
             return os.path.splitext(os.path.basename(self._current_path))[0]
         return "document"
 
-    def open_pdf(self, filepath: str):
+    def open_pdf(self, filepath: str, password: str = ""):
         """Open a PDF file."""
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"File not found: {filepath}")
 
         replacement = fitz.open(filepath)
         if replacement.needs_pass:
-            replacement.close()
-            raise ValueError("This PDF is password protected. Open it with the Decrypt tool or enter a password.")
+            if not password or not replacement.authenticate(password):
+                replacement.close()
+                raise ValueError("Password required")
 
         if self._document:
             self._document.close()
         self._document = replacement
         self._current_path = filepath
+        self.history.clear()
+        self.dirty = False
+        self.create_backup()
+
+    def open_stream(self, data: bytes, filepath: str):
+        if self._document:
+            self._document.close()
+        replacement = fitz.open(stream=data, filetype="pdf")
+        self._document = replacement
+        self._current_path = filepath
+        self.history.clear()
+        self.dirty = False
 
     def save_pdf(self, filepath: str):
         """Save the current document to a file."""
         if not self._document:
             raise ValueError("No document loaded")
 
+        self.create_backup()
         # If saving to same file, use incremental save or save to temp
         if filepath == self._current_path:
             self._document.saveIncr()
         else:
             self._document.save(filepath, garbage=4, deflate=True, clean=True)
             self._current_path = filepath
+        self.dirty = False
+
+    def snapshot(self):
+        self.history.snapshot(self._document)
+
+    def undo(self):
+        restored = self.history.undo(self._document)
+        if restored is None:
+            return False
+        self._document.close()
+        self._document = restored
+        self.dirty = True
+        return True
+
+    def redo(self):
+        restored = self.history.redo(self._document)
+        if restored is None:
+            return False
+        self._document.close()
+        self._document = restored
+        self.dirty = True
+        return True
+
+    def mark_dirty(self):
+        self.snapshot()
+        self.dirty = True
+
+    def create_backup(self):
+        return self.backups.create(self._document, self._current_path)
 
     def close(self):
         """Close the current document."""

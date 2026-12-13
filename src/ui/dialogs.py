@@ -4086,6 +4086,150 @@ class BatchDialog(BaseDialog):
             f"Success: {ok}\nFailed: {fail}\nOutput folder:\n{out_dir}",
         )
 
+class CrossPDFSearchDialog(BaseDialog):
+    def __init__(self, parent, app):
+        super().__init__(parent, app, "Search Across PDFs", "700x500")
+        self.results = []
+        self._build()
+
+    def _build(self):
+        self._make_header("Search Across PDFs", "🔎")
+        row = ctk.CTkFrame(self, fg_color="transparent")
+        row.pack(fill="x", padx=20, pady=10)
+        self.folder_entry = ctk.CTkEntry(row, placeholder_text="Folder containing PDFs")
+        self.folder_entry.pack(side="left", fill="x", expand=True)
+        ctk.CTkButton(row, text="Browse", width=80, command=self._browse).pack(side="left", padx=5)
+        search_row = ctk.CTkFrame(self, fg_color="transparent")
+        search_row.pack(fill="x", padx=20)
+        self.query_entry = ctk.CTkEntry(search_row, placeholder_text="Text to find")
+        self.query_entry.pack(side="left", fill="x", expand=True)
+        ctk.CTkButton(search_row, text="Search", width=90, command=self._search).pack(side="left", padx=5)
+        self.results_box = ctk.CTkTextbox(self, height=300)
+        self.results_box.pack(fill="both", expand=True, padx=20, pady=10)
+
+    def _browse(self):
+        path = filedialog.askdirectory(title="Choose PDF folder")
+        if path:
+            self.folder_entry.delete(0, "end")
+            self.folder_entry.insert(0, path)
+
+    def _search(self):
+        from src.utils.search import search_directory
+        try:
+            self.results = search_directory(
+                self.folder_entry.get().strip(),
+                self.query_entry.get().strip(),
+            )
+        except Exception as exc:
+            messagebox.showerror("Search Error", str(exc))
+            return
+        self.results_box.delete("1.0", "end")
+        if not self.results:
+            self.results_box.insert("end", "No matches found.")
+            return
+        for result in self.results:
+            self.results_box.insert(
+                "end",
+                f"{os.path.basename(result['path'])} — Page {result['page']}\n"
+                f"{result['snippet']}\n\n",
+            )
+
+
+class OCRDialog(BaseDialog):
+    def __init__(self, parent, app):
+        super().__init__(parent, app, "OCR Current Page", "620x520")
+        self._build()
+
+    def _build(self):
+        self._make_header("OCR Current Page", "🧠")
+        row = ctk.CTkFrame(self, fg_color="transparent")
+        row.pack(fill="x", padx=20, pady=10)
+        ctk.CTkLabel(row, text="Language code:").pack(side="left")
+        self.language_entry = ctk.CTkEntry(row, width=100)
+        self.language_entry.insert(0, "eng")
+        self.language_entry.pack(side="left", padx=8)
+        ctk.CTkButton(row, text="Recognize", command=self._recognize).pack(side="right")
+        ctk.CTkButton(row, text="Save Text", width=90, command=self._save_text).pack(side="right", padx=5)
+        self.output = ctk.CTkTextbox(self)
+        self.output.pack(fill="both", expand=True, padx=20, pady=10)
+
+    def _recognize(self):
+        from src.utils.ocr import OCRUnavailableError, ocr_page
+        try:
+            text = ocr_page(
+                self.app.pdf_manager.document,
+                self.app.viewer.current_page,
+                self.language_entry.get().strip() or "eng",
+            )
+        except Exception as exc:
+            messagebox.showerror("OCR Error", str(exc))
+            return
+        self.output.delete("1.0", "end")
+        self.output.insert("1.0", text)
+
+    def _save_text(self):
+        text = self.output.get("1.0", "end").strip()
+        if not text:
+            messagebox.showwarning("OCR", "Recognize text before saving.")
+            return
+        path = filedialog.asksaveasfilename(
+            defaultextension=".txt",
+            filetypes=[("Text Files", "*.txt")],
+        )
+        if path:
+            with open(path, "w", encoding="utf-8") as output:
+                output.write(text)
+
+
+class CompareDialog(BaseDialog):
+    def __init__(self, parent, app):
+        super().__init__(parent, app, "Side-by-Side Comparison", "900x650")
+        self.left_path = ""
+        self.right_path = ""
+        self._build()
+
+    def _build(self):
+        self._make_header("Side-by-Side Comparison", "⇄")
+        controls = ctk.CTkFrame(self, fg_color="transparent")
+        controls.pack(fill="x", padx=15, pady=8)
+        ctk.CTkButton(controls, text="Choose Left PDF", command=lambda: self._choose("left")).pack(side="left", padx=5)
+        ctk.CTkButton(controls, text="Choose Right PDF", command=lambda: self._choose("right")).pack(side="left", padx=5)
+        ctk.CTkButton(controls, text="Render", command=self._render).pack(side="right")
+        self.canvas = ctk.CTkFrame(self)
+        self.canvas.pack(fill="both", expand=True, padx=15, pady=8)
+
+    def _choose(self, side):
+        path = filedialog.askopenfilename(filetypes=[("PDF Files", "*.pdf")])
+        if not path:
+            return
+        setattr(self, f"{side}_path", path)
+
+    def _render(self):
+        if not self.left_path or not self.right_path:
+            messagebox.showwarning("Compare", "Choose both PDF files.")
+            return
+        for widget in self.canvas.winfo_children():
+            widget.destroy()
+        from PIL import Image, ImageTk
+        import fitz
+        pair = ctk.CTkFrame(self.canvas)
+        pair.pack(fill="both", expand=True)
+        for column, path in enumerate((self.left_path, self.right_path)):
+            frame = ctk.CTkFrame(pair)
+            frame.grid(row=0, column=column, sticky="nsew", padx=5)
+            pair.grid_columnconfigure(column, weight=1)
+            pair.grid_rowconfigure(0, weight=1)
+            try:
+                with fitz.open(path) as doc:
+                    pix = doc[0].get_pixmap(matrix=fitz.Matrix(1.2, 1.2), alpha=False)
+                    image = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+                    photo = ctk.CTkImage(light_image=image, dark_image=image, size=(pix.width, pix.height))
+                    label = ctk.CTkLabel(frame, text="", image=photo)
+                    label.image = photo
+                    label.pack(fill="both", expand=True)
+            except Exception as exc:
+                ctk.CTkLabel(frame, text=f"Cannot render:\n{exc}").pack(pady=20)
+
 
 class AboutDialog(BaseDialog):
     """About dialog with branding and developer credits."""
